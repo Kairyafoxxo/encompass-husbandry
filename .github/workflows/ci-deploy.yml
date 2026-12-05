@@ -33,12 +33,9 @@ jobs:
           path: dist
 
   # Publishes to GitHub Pages on every push to main.
-  # GitHub's free plan only serves Pages from public repos, so this job is off
-  # until you set the repository variable DEPLOY_PAGES=true
-  # (Settings > Secrets and variables > Actions > Variables) and turn on
-  # Settings > Pages > Source: GitHub Actions.
+  # Needs Settings > Pages > Source set to "GitHub Actions" (and a public repo on GitHub's free plan).
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
