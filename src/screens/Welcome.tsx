@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { db, newId, SPECIES, SPECIES_PRESETS, type Profile } from '../db';
 import { CheckIcon } from '../components/Icons';
 import { PhotoPicker } from '../components/ui';
+import { CollectionPanel, SignInPanel } from '../components/SyncSetup';
+import { pendingInvite, useSync } from '../sync';
 import { requestTiltPermission } from '../tilt';
+
+const STEP_KEY = 'encompass.welcomeStep';
 
 const SLIDES = [
   { title: 'Log things in just one tap', body: 'Feedings, weights, sheds and cleanings. Tap the egg, pick what happened, done.', icon: 'tap' },
@@ -18,7 +22,12 @@ function SlideIcon({ kind }: { kind: string }) {
 }
 
 export function Welcome({ profile }: { profile: Profile }) {
-  const [step, setStep] = useState(0);
+  // The step survives a reload, because signing in with Google or an email link reloads the page.
+  const [step, setStepRaw] = useState(() => Number(localStorage.getItem(STEP_KEY)) || (pendingInvite() ? 4 : 0));
+  const setStep = (fn: number | ((s: number) => number)) =>
+    setStepRaw((s) => { const n = typeof fn === 'function' ? fn(s) : fn; localStorage.setItem(STEP_KEY, String(n)); return n; });
+  const sync = useSync();
+  const [joined, setJoined] = useState(false);
   const [name, setName] = useState(profile.name);
   const [photo, setPhoto] = useState(profile.photo);
   const [notif, setNotif] = useState(false);
@@ -28,6 +37,11 @@ export function Welcome({ profile }: { profile: Profile }) {
   const [species, setSpecies] = useState('Reticulated python');
   const next = () => setStep((s) => s + 1);
 
+  // Once signed in, move on: to the collection choice, or past it if this account already has one.
+  useEffect(() => {
+    if (step === 5 && sync.userId) setStep(sync.collectionId ? 7 : 6);
+  }, [step, sync.userId, sync.collectionId]);
+
   async function finish(withAnimal: boolean) {
     if (withAnimal && aName.trim()) {
       const p = SPECIES_PRESETS[species];
@@ -36,7 +50,7 @@ export function Welcome({ profile }: { profile: Profile }) {
         feedIntervalDays: p?.feed ?? 7, weighIntervalDays: 30, preyDefault: p?.prey ?? '', notes: '', createdAt: Date.now()
       });
     }
-    setStep(7);
+    setStep(9);
   }
 
   const screen = (children: React.ReactNode, center = false) => (
@@ -94,6 +108,25 @@ export function Welcome({ profile }: { profile: Profile }) {
   if (step === 5)
     return screen(
       <div className="stack" style={{ flex: 1, gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn text" onClick={() => setStep(7)}>Use offline for now</button></div>
+        <h2 style={{ fontSize: 32 }}>Sign in</h2>
+        <p className="muted" style={{ fontSize: 16, lineHeight: 1.5 }}>So you and your partner share one live collection. You can also do this later in Settings.</p>
+        {sync.ready ? <SignInPanel /> : <p className="muted">Checking…</p>}
+      </div>
+    );
+
+  if (step === 6)
+    return screen(
+      <div className="stack" style={{ flex: 1, gap: 14 }}>
+        <h2 style={{ fontSize: 32, marginTop: 40 }}>{pendingInvite() ? 'Join your partner' : 'Your collection'}</h2>
+        <p className="muted" style={{ fontSize: 16, lineHeight: 1.5 }}>One collection holds every animal, rack and log entry, shared by everyone in it.</p>
+        <CollectionPanel onDone={(j) => { setJoined(j); setStep(7); }} />
+      </div>
+    );
+
+  if (step === 7)
+    return screen(
+      <div className="stack" style={{ flex: 1, gap: 14 }}>
         <h2 style={{ fontSize: 32, marginTop: 40 }}>Two quick things</h2>
         <p className="muted" style={{ fontSize: 16 }}>Both are optional, and you can change them later in Settings.</p>
         <div className="card plain row">
@@ -105,11 +138,11 @@ export function Welcome({ profile }: { profile: Profile }) {
           <button className={`btn small ${tilt ? 'iri tex' : 'ghost'}`} onClick={async () => setTilt(await requestTiltPermission())}>{tilt ? 'On' : 'Allow'}</button>
         </div>
         <div style={{ flex: 1 }} />
-        <button className="btn primary block iri tex" onClick={next}>Continue</button>
+        <button className="btn primary block iri tex" onClick={() => setStep(joined ? 9 : 8)}>Continue</button>
       </div>
     );
 
-  if (step === 6)
+  if (step === 8)
     return screen(
       <div className="stack" style={{ flex: 1, gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn text" onClick={() => finish(false)}>Skip for now</button></div>
@@ -128,8 +161,10 @@ export function Welcome({ profile }: { profile: Profile }) {
     <div className="stack" style={{ alignItems: 'center', textAlign: 'center', gap: 18 }}>
       <div className="glass tex" style={{ width: 148, height: 148, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CheckIcon size={64} /></div>
       <h2 style={{ fontSize: 32 }}>You're all set</h2>
-      <p className="muted" style={{ fontSize: 16, maxWidth: 290 }}>Your collection is ready. Everything saves on this device and works offline.</p>
-      <button className="btn primary block iri tex" onClick={() => db.profile.put({ id: 'me', name: name.trim(), photo, onboarded: true })}>Go to Today</button>
+      <p className="muted" style={{ fontSize: 16, maxWidth: 290 }}>
+        {sync.collectionId ? 'Your collection is ready and shared. Everything also saves on this device and works offline.' : 'Your collection is ready. Everything saves on this device and works offline.'}
+      </p>
+      <button className="btn primary block iri tex" onClick={async () => { const p = await db.profile.get('me'); await db.profile.put({ ...p, id: 'me', name: name.trim(), photo, onboarded: true }); localStorage.removeItem(STEP_KEY); }}>Go to Today</button>
     </div>,
     true
   );

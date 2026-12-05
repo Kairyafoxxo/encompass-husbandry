@@ -6,6 +6,18 @@ A reptile care tracker for phone and web: feedings, weigh-ins, sheds, cleanings 
 It is an installable web app (PWA): open it in Safari or Chrome and choose **Add to Home Screen**.
 It works offline and updates itself whenever a new version is published.
 
+## What's new in version 0.2: partner sync
+
+- Sign in with an email link (or the code in that email), or with Google
+- Start a shared collection, or join your partner's with a one-time invite link
+- Live sync through Supabase (free plan): changes show up on the other phone within seconds
+- Works offline: changes wait on the device and upload when it's back online
+- Animal and profile photos are stored in a private Supabase bucket only your collection can see
+- Everything already on the device uploads once when you start a collection
+
+One-time Supabase setup: [supabase/SETUP.md](supabase/SETUP.md). The tables and security rules are in
+[supabase/schema.sql](supabase/schema.sql).
+
 ## What's in version 0.1
 
 - First-launch welcome flow (logo placeholder, intro slides, profile, permissions, first animal)
@@ -17,7 +29,7 @@ It works offline and updates itself whenever a new version is published.
 - **Racks**: tub map, cleaning reminders, printable QR labels that open the animal when scanned
 - **Settings**: profile photo and name, CSV export, full backup and restore, tilt permission
 
-Data is stored on the device (IndexedDB). Partner sync is the next step (see the plan).
+Data is stored on the device (IndexedDB) and, once signed in, synced to the shared collection.
 
 ## Logo
 

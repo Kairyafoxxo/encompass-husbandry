@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { db } from '../db';
 import { exportBackup, exportCsv, importBackup } from '../export';
 import { PhotoPicker, useToast } from '../components/ui';
+import { SyncCard } from '../components/SyncSetup';
 import { requestTiltPermission } from '../tilt';
 import type { Data } from '../useData';
 
@@ -22,13 +23,7 @@ export function Settings({ data }: { data: Data }) {
         </label>
       </section>
 
-      <section className="card stack" aria-label="Sync">
-        <h3>Sync with your partner</h3>
-        <p className="muted" style={{ fontSize: 14, lineHeight: 1.5 }}>
-          Right now everything is saved on this device and works offline. Sharing a live collection with your partner arrives in the next update.
-          Until then, use a backup file to move your data between devices.
-        </p>
-      </section>
+      <SyncCard />
 
       <section className="card stack" aria-label="Your data">
         <h3>Your data</h3>
@@ -57,7 +52,7 @@ export function Settings({ data }: { data: Data }) {
         </button>
       </section>
 
-      <p className="faint" style={{ fontSize: 12, textAlign: 'center' }}>Encompass Husbandry · version 0.1</p>
+      <p className="faint" style={{ fontSize: 12, textAlign: 'center' }}>Encompass Husbandry · version 0.2</p>
     </main>
   );
 }
