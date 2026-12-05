@@ -38,8 +38,8 @@ npm run build    # production build into dist/
 
 The build uses relative paths, so `dist/` works on any static host.
 
-- **GitHub Pages**: needs a public repo on GitHub's free plan. Make the repo public, set
-  Settings > Pages > Source to "GitHub Actions", and add the Actions variable `DEPLOY_PAGES=true`.
-  Every push to `main` then publishes automatically.
+- **GitHub Pages** (the live host): every push to `main` builds, tests and publishes automatically.
+  Live at https://kairyafoxxo.github.io/encompass-husbandry/. Needs a public repo on GitHub's free
+  plan and Settings > Pages > Source set to "GitHub Actions".
 - **Cloudflare Pages or Netlify**: work with a private repo. Connect the repo, build command
   `npm run build`, output folder `dist`.
